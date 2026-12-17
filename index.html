@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Shrine Postman — Royal Letters</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#1b2436;font-family:ui-rounded,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#fff}
+#wrap{position:fixed;inset:0}canvas#game{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;display:block}
+.hud{position:absolute;left:calc(10px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));display:flex;gap:8px;z-index:5;pointer-events:none}
+.pill{background:rgba(24,20,38,.82);border:2px solid rgba(255,255,255,.25);border-radius:999px;padding:7px 12px;font-weight:800;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+#quest{position:absolute;left:calc(10px + env(safe-area-inset-left));top:calc(56px + env(safe-area-inset-top));max-width:min(340px,72vw);background:rgba(255,248,231,.94);color:#43302b;border:3px solid #8a5a3b;border-radius:14px;padding:10px 12px;z-index:5;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+#quest b{color:#b3312d;font-size:13px;letter-spacing:.06em}#quest div{font-weight:700;font-size:15px;line-height:1.3;margin-top:2px}
+#mini{position:absolute;right:calc(10px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));width:118px;height:88px;border:3px solid rgba(255,255,255,.7);border-radius:12px;z-index:5;background:#7dbb63;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+#dialog{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom));width:min(640px,94vw);background:rgba(255,250,238,.97);color:#3d2b26;border:4px solid #7c4a2d;border-radius:18px;padding:14px 16px;z-index:8;display:none;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+#dialog h3{margin:0 0 4px;color:#b3312d}#dialog p{margin:0;font-size:17px;line-height:1.45;font-weight:600}
+#dialog button{margin-top:10px;background:#c73e36;color:#fff;border:0;border-radius:999px;padding:10px 20px;font-weight:900;font-size:15px;cursor:pointer}
+#toast{position:absolute;left:50%;top:18%;transform:translateX(-50%) scale(.9);background:#fff3c4;color:#6b3a12;border:3px solid #d99a2b;padding:12px 20px;border-radius:16px;font-weight:900;z-index:9;opacity:0;transition:.25s;pointer-events:none;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+#toast.show{opacity:1;transform:translateX(-50%) scale(1)}
+#joy{position:absolute;left:calc(22px + env(safe-area-inset-left));bottom:calc(24px + env(safe-area-inset-bottom));width:124px;height:124px;border-radius:50%;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.45);z-index:6;touch-action:none}
+#stick{position:absolute;left:37px;top:37px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.9);box-shadow:0 4px 12px rgba(0,0,0,.4)}
+#act{position:absolute;right:calc(24px + env(safe-area-inset-right));bottom:calc(34px + env(safe-area-inset-bottom));width:92px;height:92px;border-radius:50%;border:4px solid #fff;background:#c73e36;color:#fff;font-weight:900;font-size:17px;z-index:6;box-shadow:0 8px 22px rgba(0,0,0,.45);cursor:pointer}
+#act:active{transform:scale(.94)}
+#start{position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:18px;background:linear-gradient(180deg,rgba(25,32,58,.25),rgba(25,20,40,.72))}
+.card{max-width:620px;width:100%;text-align:center;background:rgba(255,248,231,.96);color:#43302b;border:5px solid #8a5a3b;border-radius:26px;padding:26px 22px;box-shadow:0 24px 60px rgba(0,0,0,.55)}
+.card .torii{font-size:54px;line-height:1}.card h1{margin:6px 0 2px;font-size:clamp(32px,7vw,54px);color:#b3312d;letter-spacing:.01em}
+.card h2{margin:0 0 12px;font-size:17px;color:#7c5a36;letter-spacing:.22em}.card p{font-size:16px;line-height:1.55;font-weight:600}
+.keys{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:14px 0}.keys span{background:#fff;border:2px solid #d8bd93;border-radius:999px;padding:7px 12px;font-weight:800;font-size:13px}
+.big{background:#c73e36;color:#fff;border:0;border-radius:999px;padding:15px 34px;font-size:19px;font-weight:900;cursor:pointer;box-shadow:0 8px 0 #7e211d}.big:active{transform:translateY(4px);box-shadow:0 4px 0 #7e211d}
+.ghost{margin-left:8px;background:#fff;color:#7c4a2d;border:3px solid #d8bd93;border-radius:999px;padding:12px 20px;font-weight:900;cursor:pointer}
+@media(max-width:640px){#mini{width:92px;height:69px}#quest{max-width:62vw;padding:8px 10px}#quest div{font-size:13px}.pill{font-size:12px;padding:6px 9px}#dialog{bottom:calc(158px + env(safe-area-inset-bottom))}}
+</style></head><body>
+<div id="wrap">
+<canvas id="game"></canvas>
+<div class="hud"><div class="pill" id="coins">Coins 0</div><div class="pill" id="stamps">Stamps 0/8</div><div class="pill" id="letters">Letters 0/5</div></div>
+<div id="quest"><b>ROYAL DELIVERY</b><div id="qtext">Talk to Elder Aiko at the shrine.</div></div>
+<canvas id="mini" width="144" height="108"></canvas>
+<div id="toast"></div>
+<div id="dialog"><h3 id="dname"></h3><p id="dtext"></p><button id="dok">Continue</button></div>
+<div id="joy"><div id="stick"></div></div><button id="act">TALK</button>
+<div id="start"><div class="card">
+<div class="torii">⛩️</div><h1>Shrine Postman</h1><h2>ROYAL LETTERS</h2>
+<p>You are <b>Kaito</b>, the village postman. Deliver 5 royal letters around the Japanese shrine village — from the shrine, through sakura lanes and across the river bridge — before the festival lanterns light.</p>
+<div class="keys"><span>WASD / Arrows — Walk</span><span>E / TALK — Talk</span><span>Joystick — Mobile</span><span>Follow the red arrow</span></div>
+<button class="big" id="play">▶ Start Delivery</button><button class="ghost" id="reset">New Game</button>
+<p style="font-size:13px;opacity:.75">Progress saves on this device. Find 8 hidden golden stamps!</p>
+</div></div>
+</div>
+<script>
+"use strict";
+const cv=document.getElementById('game'),ctx=cv.getContext('2d');
+const mini=document.getElementById('mini'),mctx=mini.getContext('2d');
+let W=0,H=0,DPR=1;
+function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);ctx.imageSmoothingEnabled=false}
+addEventListener('resize',resize);resize();
+
+const TILE=32,MW=52,MH=38,WW=MW*TILE,WH=MH*TILE;
+// deterministic random
+let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646};
+const grass=[];for(let i=0;i<MW*MH;i++)grass.push(rnd());
+const flowers=[];for(let i=0;i<260;i++)flowers.push({x:rnd()*WW,y:rnd()*WH,c:['#fff','#ffd6e7','#ffe27a','#ffb3c7'][i%4]});
+const petals=[];for(let i=0;i<70;i++)petals.push({x:Math.random()*2000,y:Math.random()*1200,s:.4+Math.random(),p:Math.random()*6.28});
+
+const houses=[
+ {x:5,y:9,w:6,h:5,roof:'#8a4b3a',wall:'#f3e2c2',label:'BAKERY'},
+ {x:14,y:7,w:6,h:5,roof:'#4b5f8a',wall:'#efe6d0',label:'TEA HOUSE'},
+ {x:5,y:22,w:6,h:5,roof:'#6b4b8a',wall:'#f3e2c2',label:'FARM'},
+ {x:16,y:24,w:6,h:5,roof:'#3f7a5a',wall:'#efe6d0',label:'INN'},
+ {x:40,y:9,w:6,h:5,roof:'#8a4b3a',wall:'#f3e2c2',label:'FISHER'},
+ {x:41,y:23,w:6,h:5,roof:'#b3312d',wall:'#fff3d6',label:'FESTIVAL'},
+ {x:27,y:26,w:5,h:4,roof:'#4b5f8a',wall:'#efe6d0',label:'SHOP'},
+];
+const trees=[];
+function addTree(x,y,sakura){trees.push({x:x*TILE+16,y:y*TILE+16,sakura:!!sakura,s:.85+rnd()*.4})}
+[[3,4,1],[10,4,1],[18,4,0],[31,4,1],[47,4,1],[3,17,1],[12,17,0],[22,15,1],[29,18,0],[47,17,1],[3,31,0],[13,32,1],[24,33,0],[37,32,1],[48,32,0],[22,8,1],[29,20,1],[38,18,0],[12,27,1],[34,27,0]].forEach(t=>addTree(t[0],t[1],t[2]));
+const lanterns=[[23,10],[28,10],[23,16],[28,16],[23,22],[28,22],[35,18],[38,18]];
+const stampsPos=[[2,2],[24,3],[49,6],[8,19],[30,12],[36,30],[49,35],[18,35]].map(p=>({x:p[0]*TILE+16,y:p[1]*TILE+16,got:false}));
+
+const NPCS={
+ aiko:{name:'Elder Aiko',x:25.5*TILE,y:8.2*TILE,skin:'#f2c79b',hair:'#e8e8e8',body:'#7a3b5e',trim:'#ffd6e7',hat:'bun'},
+ hana:{name:'Baker Hana',x:8*TILE,y:15.2*TILE,skin:'#f7cfa5',hair:'#5a3421',body:'#e8e0cc',trim:'#c73e36',hat:'cap'},
+ ren:{name:'Farmer Ren',x:8*TILE,y:28.2*TILE,skin:'#d99e6a',hair:'#2b2b2b',body:'#4f7a3a',trim:'#e8d98a',hat:'straw'},
+ yuki:{name:'Fisher Yuki',x:43*TILE,y:15.2*TILE,skin:'#f2c79b',hair:'#23304a',body:'#2f6f8f',trim:'#bfe8ff',hat:'band'},
+ sora:{name:'Tea Master Sora',x:17*TILE,y:13.2*TILE,skin:'#eec39a',hair:'#3a2a4a',body:'#3f5a4a',trim:'#cfe8c9',hat:'bun'},
+ mei:{name:'Shrine Maiden Mei',x:27.5*TILE,y:8.2*TILE,skin:'#f7d3ae',hair:'#1f1f2a',body:'#ffffff',trim:'#c73e36',hat:'miko'},
+};
+const QUESTS=[
+ {from:'aiko',to:'hana',pick:"Kaito, the Royal Letter for Baker Hana just arrived. Please deliver it before her bread cools!",done:"A royal letter for me? Thank you, Kaito! Take these coins — and fresh melon bread for the road.",reward:30},
+ {from:'hana',to:'ren',pick:"Could you take this letter to Farmer Ren? It is the festival rice order.",done:"Festival rice, eh? Tell Hana the best harvest is coming. Here is your pay, postman.",reward:40},
+ {from:'ren',to:'yuki',pick:"One more, Kaito — this letter goes across the river to Fisher Yuki.",done:"From Ren? He never writes... a festival invitation! Thank you for crossing the bridge.",reward:50},
+ {from:'yuki',to:'sora',pick:"Please carry my reply to Tea Master Sora at the tea house.",done:"Yuki accepted the festival tea ceremony. Wonderful news, Kaito. Your reward, with thanks.",reward:60},
+ {from:'sora',to:'mei',pick:"Last letter, Kaito. The Royal Festival Letter — deliver it to Shrine Maiden Mei at the shrine.",done:"The Royal Festival Letter! Because of you, Kaito, the lantern festival can begin. You are the pride of our village!",reward:150},
+];
+
+let S={stage:0,phase:'pick',coins:0,delivered:0,stamps:[],px:25.5*TILE,py:18*TILE,dir:'down',done:false};
+try{const s=JSON.parse(localStorage.getItem('shrine-postman-save'));if(s&&typeof s.stage==='number')S=Object.assign(S,s)}catch(e){}
+stampsPos.forEach((s,i)=>s.got=S.stamps.includes(i));
+const player={x:S.px,y:S.py,vx:0,vy:0,dir:S.dir||'down',frame:0,moving:false};
+let started=false,dialogOpen=false,keys={},joy={x:0,y:0},time=0,cam={x:0,y:0};
+function save(){S.px=player.x;S.py=player.y;S.dir=player.dir;S.stamps=stampsPos.map((s,i)=>s.got?i:-1).filter(i=>i>=0);try{localStorage.setItem('shrine-postman-save',JSON.stringify(S))}catch(e){}}
+function targetNPC(){if(S.done)return null;const q=QUESTS[S.stage];return NPCS[S.phase==='pick'?q.from:q.to]}
+function questText(){if(S.done)return 'Festival complete! Explore the village and find all golden stamps.';
+ const q=QUESTS[S.stage];return S.phase==='pick'?`Talk to ${NPCS[q.from].name} to pick up letter ${S.stage+1}/5.`:`Deliver the letter to ${NPCS[q.to].name}. Follow the red arrow!`}
+function hud(){document.getElementById('coins').textContent='Coins '+S.coins;
+ document.getElementById('stamps').textContent='Stamps '+stampsPos.filter(s=>s.got).length+'/8';
+ document.getElementById('letters').textContent='Letters '+S.delivered+'/5';
+ document.getElementById('qtext').textContent=questText()}
+let toastT=null;
+function toast(t){const e=document.getElementById('toast');e.innerHTML=t;e.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('show'),2600)}
+let chimeCtx=null;
+function chime(f){try{chimeCtx=chimeCtx||new(window.AudioContext||window.webkitAudioContext)();const o=chimeCtx.createOscillator(),g=chimeCtx.createGain();o.type='sine';o.frequency.value=f||880;g.gain.setValueAtTime(.12,chimeCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,chimeCtx.currentTime+.35);o.connect(g).connect(chimeCtx.destination);o.start();o.stop(chimeCtx.currentTime+.4)}catch(e){}}
+function showDialog(name,text,cb){dialogOpen=true;document.getElementById('dname').textContent=name;document.getElementById('dtext').textContent=text;document.getElementById('dialog').style.display='block';
+ document.getElementById('dok').onclick=()=>{document.getElementById('dialog').style.display='none';dialogOpen=false;if(cb)cb()}}
+function nearestNPC(){let best=null,bd=64;for(const k in NPCS){const n=NPCS[k],d=Math.hypot(n.x-player.x,n.y-player.y);if(d<bd){bd=d;best={key:k,n}}}return best}
+function interact(){if(!started||dialogOpen)return;const near=nearestNPC();
+ if(!near){toast('Walk to a villager with a <b>!</b> marker, then press TALK.');return}
+ const q=QUESTS[S.stage];
+ if(!S.done&&S.phase==='pick'&&near.key===q.from){showDialog(near.n.name,q.pick,()=>{S.phase='deliver';save();hud();toast('✉ Letter picked up!<br>Deliver to '+NPCS[q.to].name);chime(1046)});return}
+ if(!S.done&&S.phase==='deliver'&&near.key===q.to){showDialog(near.n.name,q.done,()=>{S.coins+=q.reward;S.delivered++;S.stage++;S.phase='pick';
+   if(S.stage>=QUESTS.length){S.done=true;toast('🏮 FESTIVAL COMPLETE! 🏮<br>+'+q.reward+' coins — Thank you, Kaito!')}else toast('✉ Delivered! +'+q.reward+' coins');
+   chime(1318);save();hud()});return}
+ const lines={aiko:'The shrine bells sound lovely today, Kaito.',hana:'Fresh bread every morning at my bakery!',ren:'The rice fields are green and happy.',yuki:'The river is full of fish today.',sora:'A cup of tea makes every letter sweeter.',mei:'The festival lanterns will light the shrine tonight.'};
+ showDialog(near.n.name,lines[near.key])}
+
+// input
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(e.key.toLowerCase()))e.preventDefault();
+ if(e.key.toLowerCase()==='e'||e.key===' ')interact()});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+document.getElementById('act').addEventListener('click',interact);
+const joyEl=document.getElementById('joy'),stick=document.getElementById('stick');let joyId=null;
+function joyMove(e){const r=joyEl.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const d=Math.hypot(dx,dy),max=42;
+ if(d>max){dx*=max/d;dy*=max/d}stick.style.left=(37+dx)+'px';stick.style.top=(37+dy)+'px';joy.x=dx/max;joy.y=dy/max;if(Math.hypot(joy.x,joy.y)<.18){joy.x=0;joy.y=0}}
+joyEl.addEventListener('pointerdown',e=>{joyId=e.pointerId;joyEl.setPointerCapture(joyId);joyMove(e)});
+joyEl.addEventListener('pointermove',e=>{if(e.pointerId===joyId)joyMove(e)});
+const joyEnd=()=>{joyId=null;joy.x=joy.y=0;stick.style.left='37px';stick.style.top='37px'};
+joyEl.addEventListener('pointerup',joyEnd);joyEl.addEventListener('pointercancel',joyEnd);
+document.getElementById('play').onclick=()=>{document.getElementById('start').style.display='none';started=true;chime(784);hud()};
+document.getElementById('reset').onclick=()=>{localStorage.removeItem('shrine-postman-save');location.reload()};
+
+function isPath(tx,ty){
+ if(tx>=24&&tx<=27&&ty>=8)return true;              // main shrine road
+ if(ty>=17&&ty<=18&&tx>=4&&tx<=47)return true;      // east-west lane + bridge row
+ if(tx>=7&&tx<=8&&ty>=14&&ty<=29)return true;
+ if(tx>=42&&tx<=43&&ty>=14&&ty<=29)return true;
+ if(tx>=16&&tx<=17&&ty>=12&&ty<=18)return true;
+ if(ty>=28&&ty<=29&&tx>=7&&tx<=43)return true;
+ if(tx>=24&&tx<=27&&ty>=3&&ty<=8)return true;
+ return false}
+function isWater(tx,ty){return tx>=35&&tx<=37&&!(ty>=17&&ty<=18)}
+function blocked(x,y){const r=11;
+ if(x<r+8||y<r+8||x>WW-r-8||y>WH-r-8)return true;
+ const tx=Math.floor(x/TILE),ty=Math.floor(y/TILE);
+ if(isWater(tx,ty))return true;
+ for(const h of houses)if(x>h.x*TILE-4&&x<(h.x+h.w)*TILE+4&&y>h.y*TILE+18&&y<(h.y+h.h)*TILE-2)return true;
+ // shrine building
+ if(x>21*TILE&&x<31*TILE&&y>1.4*TILE&&y<5.4*TILE)return true;
+ for(const t of trees)if(Math.hypot(x-t.x,y-(t.y+8))<15)return true;
+ for(const k in NPCS){const n=NPCS[k];if(Math.hypot(x-n.x,y-n.y)<20)return true}
+ return false}
+
+function px(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
+// animated pixel character: bob, swinging arms/legs, direction flip
+function drawPerson(x,y,opt,frame,moving,dir){
+ const bob=moving?Math.abs(Math.sin(frame*10))*2.5:Math.sin(time*2.2+x*.01)*.8;
+ const leg=moving?Math.sin(frame*10)*5:0,arm=moving?Math.sin(frame*10)*4:Math.sin(time*2.2+x*.01)*1.2;
+ const flip=dir==='left'?-1:1;
+ ctx.save();ctx.translate(Math.round(x),Math.round(y-bob));ctx.scale(flip,1);
+ // shadow (unbobbed approx)
+ ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(0,15+bob,13,5,0,0,6.29);ctx.fill();
+ // legs + shoes
+ px(-8+leg*.6,6,6,9,opt.pants||'#3a3f5a');px(3-leg*.6,6,6,9,opt.pants||'#3a3f5a');
+ px(-9+leg*.6,14,8,4,'#4a2f22');px(2-leg*.6,14,8,4,'#4a2f22');
+ // body / kimono wrap
+ px(-10,-12,20,19,opt.body);px(-10,-12,20,4,opt.trim);
+ ctx.fillStyle=opt.trim;ctx.beginPath();ctx.moveTo(-6,-12);ctx.lineTo(4,-12);ctx.lineTo(-2,2);ctx.lineTo(-8,2);ctx.closePath();ctx.fill();
+ px(-10,2,20,4,opt.trim); // belt
+ // arms
+ px(-15,-11+arm,6,14,opt.body);px(9,-11-arm,6,14,opt.body);
+ px(-15,2+arm,6,5,opt.skin);px(9,2-arm,6,5,opt.skin);
+ // head
+ px(-9,-27,18,16,opt.skin);px(-9,-27,18,5,opt.hair);
+ if(dir!=='up'){px(-6,-19,3,4,'#26222e');px(3,-19,3,4,'#26222e');px(-2,-14,5,2,'#a85a4a');px(-9,-16,4,3,'rgba(255,140,160,.7)');px(6,-16,4,3,'rgba(255,140,160,.7)')}
+ else px(-9,-27,18,14,opt.hair);
+ if(opt.hat==='straw'){px(-14,-30,28,5,'#e3c878');px(-8,-35,16,6,'#d9b95e')}
+ if(opt.hat==='cap'){px(-10,-31,20,6,'#ffffff');px(-10,-26,20,3,opt.trim)}
+ if(opt.hat==='band'){px(-10,-25,20,4,'#c73e36')}
+ if(opt.hat==='bun'){ctx.fillStyle=opt.hair;ctx.beginPath();ctx.arc(0,-30,6,0,6.29);ctx.fill();px(5,-34,3,8,'#d99a2b')}
+ if(opt.hat==='miko'){px(-12,-31,24,5,'#c73e36');px(-3,-36,6,6,'#ffd166')}
+ if(opt.hat==='post'){px(-11,-32,22,7,'#2456a6');px(-11,-26,22,3,'#ffd166');px(-3,-31,6,4,'#fff')}
+ if(opt.bag){px(8,-4,11,13,'#8a5a3b');px(8,-4,11,4,'#6e4429');px(11,0,6,5,'#fff8e7')}
+ ctx.restore();
+}
+function drawTree(x,y,sakura,s){
+ ctx.fillStyle='rgba(0,0,0,.2)';ctx.beginPath();ctx.ellipse(x,y+16,22*s,7*s,0,0,6.29);ctx.fill();
+ px(x-4*s,y-6*s,8*s,24*s,'#6e4429');px(x-14*s,y-16*s,10*s,6*s,'#6e4429');px(x+5*s,y-20*s,10*s,6*s,'#6e4429');
+ const cols=sakura?['#f7a8c4','#ffc7da','#f28bb4','#ffe0ec']:['#3f7a3a','#57a047','#2f6330','#79bd5e'];
+ const blobs=[[-18,-30,30],[2,-40,36],[-8,-52,32],[14,-28,26]];
+ blobs.forEach((b,i)=>{ctx.fillStyle=cols[i%4];ctx.beginPath();ctx.arc(x+b[0]*s,y+b[1]*s,b[2]*s*.62,0,6.29);ctx.fill()});
+ ctx.fillStyle='rgba(255,255,255,.35)';
+ for(let i=0;i<7;i++){const a=i*2.4+x;ctx.fillRect(x+Math.cos(a)*20*s,y-38*s+Math.sin(a)*14*s,4,4)}
+}
+function drawHouse(h){
+ const x=h.x*TILE,y=h.y*TILE,w=h.w*TILE,hh=h.h*TILE;
+ ctx.fillStyle='rgba(0,0,0,.22)';ctx.fillRect(x+6,y+hh-8,w,12);
+ px(x+8,y+34,w-16,hh-34,h.wall);
+ // timber beams
+ for(let i=0;i<=4;i++)px(x+8+i*(w-16)/4-2,y+34,4,hh-34,'#7c4a2d');
+ px(x+8,y+34,w-16,5,'#7c4a2d');
+ // roof trapezoid + tiles
+ ctx.fillStyle=h.roof;ctx.beginPath();ctx.moveTo(x-8,y+40);ctx.lineTo(x+22,y);ctx.lineTo(x+w-22,y);ctx.lineTo(x+w+8,y+40);ctx.closePath();ctx.fill();
+ ctx.fillStyle='rgba(0,0,0,.18)';for(let i=1;i<4;i++)ctx.fillRect(x-2,y+i*10,w+4,3);
+ px(x+18,y-5,w-36,8,'#5a3a26');
+ // windows warm light + door
+ px(x+22,y+58,30,30,'#ffe9a8');px(x+22,y+58,30,4,'#7c4a2d');px(x+35,y+58,4,30,'#7c4a2d');
+ px(x+w-54,y+58,30,30,'#ffe9a8');px(x+w-54,y+58,30,4,'#7c4a2d');px(x+w-41,y+58,4,30,'#7c4a2d');
+ px(x+w/2-15,y+hh-52,30,52,'#6e4429');px(x+w/2-11,y+hh-48,22,20,'#ffe9a8');
+ // sign
+ px(x+w/2-38,y+42,76,17,'#fff8e7');ctx.fillStyle='#7c2d26';ctx.font='900 11px system-ui';ctx.textAlign='center';ctx.fillText(h.label,x+w/2,y+55);
+}
+function drawShrine(){
+ const x=21*TILE,y=1*TILE,w=10*TILE;
+ ctx.fillStyle='rgba(0,0,0,.22)';ctx.fillRect(x+8,y+150,w,14);
+ px(x+24,y+52,w-48,104,'#f6ead2');
+ for(let i=0;i<6;i++)px(x+24+i*(w-48)/5-4,y+52,8,104,'#b3312d');
+ px(x+24,y+52,w-48,8,'#7c2d26');
+ ctx.fillStyle='#33415e';ctx.beginPath();ctx.moveTo(x-16,y+58);ctx.lineTo(x+40,y);ctx.lineTo(x+w-40,y);ctx.lineTo(x+w+16,y+58);ctx.closePath();ctx.fill();
+ ctx.fillStyle='rgba(255,255,255,.16)';for(let i=1;i<5;i++)ctx.fillRect(x,y+i*12,w,3);
+ px(x+w/2-52,y-8,104,10,'#c73e36');
+ px(x+w/2-26,y+84,52,72,'#5a3421');px(x+w/2-20,y+90,40,30,'#ffd166');
+ // bell rope
+ px(x+w/2-2,y+62,4,26,'#8a5a3b');ctx.fillStyle='#d99a2b';ctx.beginPath();ctx.arc(x+w/2,y+92,8,0,6.29);ctx.fill();
+ ctx.fillStyle='#fff8e7';ctx.fillRect(x+w/2-58,y+64,116,18);ctx.fillStyle='#b3312d';ctx.font='900 13px system-ui';ctx.textAlign='center';ctx.fillText('SAKURA SHRINE',x+w/2,y+78);
+ // steps
+ for(let i=0;i<3;i++)px(x+60-i*12,y+156+i*10,w-120+i*24,10,'#b9b3a4');
+}
+function drawTorii(x,y,s){
+ px(x-52*s,y-64*s,12*s,86*s,'#c73e36');px(x+40*s,y-64*s,12*s,86*s,'#c73e36');
+ px(x-70*s,y-82*s,140*s,14*s,'#a82a26');px(x-58*s,y-52*s,116*s,10*s,'#c73e36');px(x-4*s,y-68*s,8*s,18*s,'#a82a26');
+}
+function draw(){
+ ctx.fillStyle='#79b75e';ctx.fillRect(0,0,W,H);
+ const zoom=W<640?1.05:1.25;
+ cam.x=Math.max(0,Math.min(WW-W/zoom,player.x-W/(2*zoom)));
+ cam.y=Math.max(0,Math.min(WH-H/zoom,player.y-H/(2*zoom)));
+ ctx.save();ctx.scale(zoom,zoom);ctx.translate(-cam.x,-cam.y);
+ const x0=Math.max(0,Math.floor(cam.x/TILE)-1),x1=Math.min(MW-1,Math.ceil((cam.x+W/zoom)/TILE)+1);
+ const y0=Math.max(0,Math.floor(cam.y/TILE)-1),y1=Math.min(MH-1,Math.ceil((cam.y+H/zoom)/TILE)+1);
+ for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++){
+   const g=grass[ty*MW+tx];
+   if(isWater(tx,ty)){px(tx*TILE,ty*TILE,TILE,TILE,'#4aa3c7');
+     ctx.fillStyle='rgba(255,255,255,.5)';const off=Math.sin(time*2+tx+ty*2)*4;ctx.fillRect(tx*TILE+5+off,ty*TILE+9,12,3);ctx.fillRect(tx*TILE+16-off,ty*TILE+21,11,3);continue}
+   if(tx>=35&&tx<=37){ // bridge planks
+     px(tx*TILE,ty*TILE,TILE,TILE,'#a9744a');px(tx*TILE,ty*TILE+3,TILE,3,'#7c4a2d');px(tx*TILE,ty*TILE+26,TILE,3,'#7c4a2d');continue}
+   if(isPath(tx,ty)){px(tx*TILE,ty*TILE,TILE,TILE,g>.5?'#e6cf9f':'#dec491');
+     ctx.fillStyle='rgba(160,120,70,.35)';ctx.fillRect(tx*TILE+6+g*16,ty*TILE+8+g*14,5,4);continue}
+   px(tx*TILE,ty*TILE,TILE,TILE,g>.66?'#84c168':g>.33?'#79b75e':'#6fae55');
+   if(g>.82){ctx.fillStyle='#5d9a49';ctx.fillRect(tx*TILE+7,ty*TILE+18,3,8);ctx.fillRect(tx*TILE+20,ty*TILE+9,3,8)}
+ }
+ // rice paddies west
+ ctx.fillStyle='rgba(140,210,160,.55)';ctx.fillRect(2*TILE,29*TILE,4*TILE,3*TILE);
+ ctx.strokeStyle='rgba(255,255,255,.5)';for(let i=0;i<5;i++){ctx.beginPath();ctx.moveTo(2*TILE,29*TILE+i*20);ctx.lineTo(6*TILE,29*TILE+i*20);ctx.stroke()}
+ flowers.forEach(f=>{if(f.x<cam.x-20||f.x>cam.x+W/zoom+20||f.y<cam.y-20||f.y>cam.y+H/zoom+20)return;px(f.x,f.y,4,4,f.c);px(f.x+1,f.y+1,2,2,'#ffd166')});
+ // stamps
+ stampsPos.forEach(s=>{if(s.got)return;const bob=Math.sin(time*3+s.x)*4;
+   ctx.fillStyle='rgba(255,209,102,.35)';ctx.beginPath();ctx.arc(s.x,s.y+bob,17,0,6.29);ctx.fill();
+   px(s.x-10,s.y-12+bob,20,24,'#ffd166');px(s.x-7,s.y-9+bob,14,18,'#fff3c4');
+   ctx.fillStyle='#b3312d';ctx.font='900 13px system-ui';ctx.textAlign='center';ctx.fillText('★',s.x,s.y+5+bob)});
+ drawShrine();
+ houses.forEach(drawHouse);
+ drawTorii(25.8*TILE,11*TILE,1);drawTorii(25.8*TILE,21*TILE,.9);
+ lanterns.forEach(l=>{const x=l[0]*TILE+16,y=l[1]*TILE+16;px(x-3,y-6,6,22,'#6b6f7a');px(x-9,y-20,18,15,'#8b909c');px(x-6,y-17,12,9,'#ffe9a8');px(x-11,y-24,22,5,'#5a5e68')});
+ // bridge rails
+ px(35*TILE,17*TILE-6,3*TILE,6,'#7c4a2d');px(35*TILE,19*TILE,3*TILE,6,'#7c4a2d');
+ // sorted actors + trees by y
+ const actors=[];
+ trees.forEach(t=>actors.push({y:t.y+14,f:()=>drawTree(t.x,t.y,t.sakura,t.s)}));
+ for(const k in NPCS){const n=NPCS[k];actors.push({y:n.y,f:()=>{
+   const isT=targetNPC()===n;
+   drawPerson(n.x,n.y,n,0,false,'down');
+   ctx.fillStyle='rgba(24,20,38,.78)';const tw=ctx.measureText(n.name).width;
+   ctx.font='800 11px system-ui';const w2=ctx.measureText(n.name).width+14;
+   ctx.beginPath();ctx.roundRect(n.x-w2/2,n.y-58,w2,17,8);ctx.fill();
+   ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText(n.name,n.x,n.y-46);
+   if(isT){const b=Math.sin(time*5)*4;ctx.fillStyle='#c73e36';ctx.beginPath();ctx.arc(n.x,n.y-74+b,12,0,6.29);ctx.fill();
+     ctx.fillStyle='#fff';ctx.font='900 16px system-ui';ctx.fillText(S.phase==='pick'?'!':'✉',n.x,n.y-68+b)}
+ }})}
+ actors.push({y:player.y,f:()=>drawPerson(player.x,player.y,{skin:'#f2c79b',hair:'#2b2118',body:'#2456a6',trim:'#ffd166',hat:'post',bag:true,pants:'#33415e'},player.frame,player.moving,player.dir)});
+ actors.sort((a,b)=>a.y-b.y).forEach(a=>a.f());
+ // sakura petals
+ ctx.fillStyle='rgba(255,183,205,.9)';
+ petals.forEach(p=>{const x=((p.x+time*22*p.s)%(WW+100))-50,y=((p.y+time*30*p.s+Math.sin(time+p.p)*18)%(WH+80))-40;
+   if(x>cam.x-10&&x<cam.x+W/zoom+10&&y>cam.y-10&&y<cam.y+H/zoom+10)ctx.fillRect(x,y,5,4)});
+ ctx.restore();
+ // target arrow at screen edge / above player
+ const t=targetNPC();
+ if(started&&t){const dx=t.x-player.x,dy=t.y-player.y,d=Math.hypot(dx,dy);
+   if(d>110){const a=Math.atan2(dy,dx),ax=W/2+Math.cos(a)*86,ay=H/2+Math.sin(a)*86;
+     ctx.save();ctx.translate(ax,ay);ctx.rotate(a);ctx.fillStyle='#c73e36';
+     ctx.beginPath();ctx.moveTo(20,0);ctx.lineTo(-12,-13);ctx.lineTo(-6,0);ctx.lineTo(-12,13);ctx.closePath();ctx.fill();
+     ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke();ctx.restore();
+     ctx.fillStyle='#fff';ctx.font='900 12px system-ui';ctx.textAlign='center';
+     ctx.fillText(Math.round(d/TILE)+'m',ax,ay+30)}}
+ drawMini();
+}
+function drawMini(){
+ mctx.fillStyle='#79b75e';mctx.fillRect(0,0,144,108);
+ mctx.fillStyle='#4aa3c7';mctx.fillRect(35/MW*144,0,3/MW*144,108);
+ mctx.fillStyle='#e6cf9f';mctx.fillRect(24/MW*144,0,4/MW*144,108);mctx.fillRect(0,17/MH*108,144,2/MH*108);
+ mctx.fillStyle='#b3312d';mctx.fillRect(21/MW*144,1/MH*108,10/MW*144,5/MH*108);
+ houses.forEach(h=>{mctx.fillStyle=h.roof;mctx.fillRect(h.x/MW*144,h.y/MH*108,h.w/MW*144,h.h/MH*108)});
+ const t=targetNPC();if(t){mctx.fillStyle='#ff2d2d';mctx.beginPath();mctx.arc(t.x/WW*144,t.y/WH*108,5+Math.sin(time*6)*1.5,0,6.29);mctx.fill();mctx.strokeStyle='#fff';mctx.stroke()}
+ mctx.fillStyle='#2456a6';mctx.beginPath();mctx.arc(player.x/WW*144,player.y/WH*108,5,0,6.29);mctx.fill();mctx.strokeStyle='#fff';mctx.lineWidth=2;mctx.stroke();
+}
+let last=performance.now(),saveTick=0;
+function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;time+=dt;
+ if(started&&!dialogOpen){
+   let dx=joy.x,dy=joy.y;
+   if(keys['a']||keys['arrowleft'])dx-=1;if(keys['d']||keys['arrowright'])dx+=1;
+   if(keys['w']||keys['arrowup'])dy-=1;if(keys['s']||keys['arrowdown'])dy+=1;
+   const d=Math.hypot(dx,dy);player.moving=d>.12;
+   if(player.moving){dx/=Math.max(1,d);dy/=Math.max(1,d);
+     if(Math.abs(dx)>Math.abs(dy))player.dir=dx<0?'left':'right';else player.dir=dy<0?'up':'down';
+     const sp=185,nx=player.x+dx*sp*dt,ny=player.y+dy*sp*dt;
+     if(!blocked(nx,player.y))player.x=nx;
+     if(!blocked(player.x,ny))player.y=ny;
+     player.frame+=dt;
+     stampsPos.forEach((s,i)=>{if(!s.got&&Math.hypot(s.x-player.x,s.y-player.y)<30){s.got=true;toast('★ Golden stamp found! '+stampsPos.filter(v=>v.got).length+'/8');chime(1568);save();hud()}});
+     saveTick+=dt;if(saveTick>2){saveTick=0;save()}
+   }
+ }
+ draw();
+}
+if(new URLSearchParams(location.search).has('play')){document.getElementById('start').style.display='none';started=true}
+hud();requestAnimationFrame(loop);
+// test hooks
+window.__game={player,S,NPCS,QUESTS,interact,blocked};
+</script></body></html>
